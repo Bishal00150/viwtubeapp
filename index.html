@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ViewTube - YouTube Clone</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0f0f0f;
+            color: #ffffff;
+            font-family: 'Roboto', Arial, sans-serif;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f0f0f; }
+        ::-webkit-scrollbar-thumb { background: #3f3f3f; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+
+    <!-- Header / Navbar -->
+    <header class="sticky top-0 z-50 flex items-center justify-between px-4 py-2 bg-[#0f0f0f]/95 backdrop-blur-md border-b border-[#272727]">
+        <!-- Left: Menu & Logo -->
+        <div class="flex items-center gap-4">
+            <button id="menu-btn" class="p-2 rounded-full hover:bg-[#272727] transition">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+            <a href="#" onclick="resetHome()" class="flex items-center gap-1.5 text-xl font-bold tracking-tight">
+                <div class="bg-red-600 text-white px-2.5 py-0.5 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-play text-xs"></i>
+                </div>
+                <span>ViewTube</span>
+                <span class="text-[10px] text-gray-400 font-normal -mt-2">IN</span>
+            </a>
+        </div>
+
+        <!-- Center: Search Bar -->
+        <div class="hidden sm:flex items-center flex-1 max-w-2xl mx-4">
+            <div class="flex w-full">
+                <input type="text" id="search-input" placeholder="खोजें (Search)..." 
+                    class="w-full bg-[#121212] border border-[#303030] rounded-l-full px-4 py-2 text-sm focus:outline-none focus:border-blue-500 text-white placeholder-gray-400">
+                <button onclick="handleSearch()" class="bg-[#222222] border border-l-0 border-[#303030] rounded-r-full px-6 py-2 hover:bg-[#303030] transition">
+                    <i class="fas fa-search text-gray-300"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right: Upload & Profile -->
+        <div class="flex items-center gap-3">
+            <button onclick="openUploadModal()" class="flex items-center gap-2 bg-[#272727] hover:bg-[#3f3f3f] text-white px-4 py-2 rounded-full text-sm font-medium transition">
+                <i class="fas fa-video text-red-500"></i>
+                <span>+ अपलोड करें</span>
+            </button>
+            <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-red-600 to-purple-600 flex items-center justify-center font-bold text-sm cursor-pointer">
+                U
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- Sidebar -->
+        <aside id="sidebar" class="w-60 bg-[#0f0f0f] overflow-y-auto p-3 hidden md:block border-r border-[#272727] flex-shrink-0">
+            <div class="space-y-1 pb-3 border-b border-[#272727]">
+                <button onclick="filterSidebar('all')" class="sidebar-item w-full flex items-center gap-5 px-3 py-2.5 rounded-xl bg-[#272727] text-sm font-medium">
+                    <i class="fas fa-home text-lg w-5"></i> <span>होम (Home)</span>
+                </button>
+                <button onclick="filterSidebar('shorts')" class="sidebar-item w-full flex items-center gap-5 px-3 py-2.5 rounded-xl hover:bg-[#272727] text-sm font-medium">
+                    <i class="fas fa-bolt text-lg w-5 text-red-500"></i> <span>शॉर्ट्स (Shorts)</span>
+                </button>
+                <button onclick="filterSidebar('subscriptions')" class="sidebar-item w-full flex items-center gap-5 px-3 py-2.5 rounded-xl hover:bg-[#272727] text-sm font-medium">
+                    <i class="fas fa-layer-group text-lg w-5"></i> <span>सब्सक्रिप्शन</span>
+                </button>
+            </div>
+
+            <div class="space-y-1 py-3 border-b border-[#272727]">
+                <p class="px-3 py-1 text-xs font-semibold text-gray-400 uppercase">आप (You)</p>
+                <button onclick="filterSidebar('history')" class="sidebar-item w-full flex items-center gap-5 px-3 py-2.5 rounded-xl hover:bg-[#272727] text-sm font-medium">
+                    <i class="fas fa-history text-lg w-5"></i> <span>इतिहास (History)</span>
+                </button>
+                <button onclick="filterSidebar('my_videos')" class="sidebar-item w-full flex items-center gap-5 px-3 py-2.5 rounded-xl hover:bg-[#272727] text-sm font-medium">
+                    <i class="fas fa-play-circle text-lg w-5"></i> <span>आपके वीडियो</span>
+                </button>
+                <button onclick="filterSidebar('liked')" class="sidebar-item w-full flex items-center gap-5 px-3 py-2.5 rounded-xl hover:bg-[#272727] text-sm font-medium">
+                    <i class="fas fa-thumbs-up text-lg w-5"></i> <span>पसंद किए गए वीडियो</span>
+                </button>
+            </div>
+
+            <div class="space-y-1 py-3">
+                <p class="px-3 py-1 text-xs font-semibold text-gray-400 uppercase">एक्सप्लोर (Explore)</p>
+                <button onclick="filterCategory('Gaming')" class="w-full flex items-center gap-5 px-3 py-2.5 rounded-xl hover:bg-[#272727] text-sm font-medium">
+                    <i class="fas fa-gamepad text-lg w-5"></i> <span>गेमिंग</span>
+                </button>
+                <button onclick="filterCategory('Music')" class="w-full flex items-center gap-5 px-3 py-2.5 rounded-xl hover:bg-[#272727] text-sm font-medium">
+                    <i class="fas fa-music text-lg w-5"></i> <span>संगीत</span>
+                </button>
+                <button onclick="filterCategory('Tech')" class="w-full flex items-center gap-5 px-3 py-2.5 rounded-xl hover:bg-[#272727] text-sm font-medium">
+                    <i class="fas fa-microchip text-lg w-5"></i> <span>टेक्नोलॉजी</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 overflow-y-auto bg-[#0f0f0f]">
+            
+            <!-- Home View -->
+            <div id="home-view" class="p-4 md:p-6">
+                <!-- Category Pills -->
+                <div class="flex items-center gap-3 overflow-x-auto no-scrollbar pb-4 mb-2">
+                    <button onclick="filterCategory('All')" class="cat-pill px-3.5 py-1.5 rounded-lg bg-white text-black text-sm font-medium whitespace-nowrap">सभी (All)</button>
+                    <button onclick="filterCategory('Gaming')" class="cat-pill px-3.5 py-1.5 rounded-lg bg-[#272727] hover:bg-[#3f3f3f] text-sm font-medium whitespace-nowrap">गेमिंग</button>
+                    <button onclick="filterCategory('Tech')" class="cat-pill px-3.5 py-1.5 rounded-lg bg-[#272727] hover:bg-[#3f3f3f] text-sm font-medium whitespace-nowrap">टेक्नोलॉजी</button>
+                    <button onclick="filterCategory('Music')" class="cat-pill px-3.5 py-1.5 rounded-lg bg-[#272727] hover:bg-[#3f3f3f] text-sm font-medium whitespace-nowrap">संगीत</button>
+                    <button onclick="filterCategory('Vlogs')" class="cat-pill px-3.5 py-1.5 rounded-lg bg-[#272727] hover:bg-[#3f3f3f] text-sm font-medium whitespace-nowrap">व्लॉग्स</button>
+                    <button onclick="filterCategory('Education')" class="cat-pill px-3.5 py-1.5 rounded-lg bg-[#272727] hover:bg-[#3f3f3f] text-sm font-medium whitespace-nowrap">शिक्षा</button>
+                </div>
+
+                <!-- Section Title -->
+                <h2 id="section-title" class="text-lg font-bold mb-4 hidden"></h2>
+
+                <!-- Video Grid -->
+                <div id="video-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-8">
+                    <!-- Videos rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Video Player View (Hidden by default) -->
+            <div id="player-view" class="hidden p-4 md:p-6 max-w-[1600px] mx-auto">
+                <button onclick="closePlayer()" class="mb-4 flex items-center gap-2 text-sm text-gray-300 hover:text-white bg-[#272727] px-3 py-1.5 rounded-lg">
+                    <i class="fas fa-arrow-left"></i> वापस जाएं
+                </button>
+                <div class="flex flex-col lg:flex-row gap-6">
+                    <!-- Left: Player & Details -->
+                    <div class="flex-1">
+                        <div class="w-full aspect-video bg-black rounded-xl overflow-hidden shadow-2xl border border-[#272727]">
+                            <video id="main-video-player" controls autoplay class="w-full h-full object-contain"></video>
+                        </div>
+
+                        <h1 id="player-title" class="text-xl font-bold mt-4">Video Title</h1>
+
+                        <!-- Channel & Actions Bar -->
+                        <div class="flex flex-wrap items-center justify-between gap-4 mt-3 pb-4 border-b border-[#272727]">
+                            <div class="flex items-center gap-3">
+                                <div id="player-avatar" class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center font-bold text-lg">C</div>
+                                <div>
+                                    <h3 id="player-channel" class="font-semibold text-base">Channel Name</h3>
+                                    <p id="player-subs" class="text-xs text-gray-400">1.2M subscribers</p>
+                                </div>
+                                <button id="subscribe-btn" onclick="toggleSubscribe()" class="ml-4 bg-white text-black hover:bg-gray-200 px-4 py-2 rounded-full text-sm font-semibold transition">
+                                    सब्सक्राइब करें
+                                </button>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <div class="flex items-center bg-[#272727] rounded-full overflow-hidden">
+                                    <button id="like-btn" onclick="toggleLike()" class="flex items-center gap-2 px-4 py-2 hover:bg-[#3f3f3f] text-sm font-medium border-r border-[#3f3f3f]">
+                                        <i class="far fa-thumbs-up"></i> <span id="like-count">0</span>
+                                    </button>
+                                    <button onclick="alert('Disliked!')" class="px-4 py-2 hover:bg-[#3f3f3f] text-sm">
+                                        <i class="far fa-thumbs-down"></i>
+                                    </button>
+                                </div>
+                                <button onclick="shareVideo()" class="flex items-center gap-2 bg-[#272727] hover:bg-[#3f3f3f] px-4 py-2 rounded-full text-sm font-medium">
+                                    <i class="fas fa-share"></i> शेयर
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Description Box -->
+                        <div class="bg-[#272727]/70 hover:bg-[#272727] p-3.5 rounded-xl mt-4 text-sm transition">
+                            <p id="player-stats" class="font-semibold text-gray-200 mb-1">10K views • 2 days ago</p>
+                            <p id="player-desc" class="text-gray-300 whitespace-pre-line">Description goes here...</p>
+                        </div>
+
+                        <!-- Comments Section -->
+                        <div class="mt-6">
+                            <h3 class="font-bold text-lg mb-4"><span id="comment-count">0</span> कमेंट्स</h3>
+                            <div class="flex gap-3 mb-6">
+                                <div class="w-9 h-9 rounded-full bg-red-600 flex items-center justify-center font-bold text-sm flex-shrink-0">U</div>
+                                <div class="flex-1">
+                                    <input type="text" id="comment-input" placeholder="कमेंट जोड़ें..." 
+                                        class="w-full bg-transparent border-b border-[#3f3f3f] focus:border-white pb-1.5 text-sm focus:outline-none">
+                                    <div class="flex justify-end gap-2 mt-2">
+                                        <button onclick="addComment()" class="bg-blue-500 hover:bg-blue-600 text-black font-semibold px-4 py-1.5 rounded-full text-xs">कमेंट करें</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="comments-list" class="space-y-4"></div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Suggested Videos -->
+                    <div class="w-full lg:w-96 flex-shrink-0">
+                        <h3 class="font-semibold text-sm text-gray-300 mb-3">अगले वीडियो (Up Next)</h3>
+                        <div id="suggested-videos" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Upload Video Modal -->
+    <div id="upload-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-[#212121] border border-[#383838] rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-[#383838]">
+                <h2 class="text-lg font-bold">नया वीडियो अपलोड करें</h2>
+                <button onclick="closeUploadModal()" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="upload-form" onsubmit="handleVideoUpload(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">वीडियो फ़ाइल चुनें (MP4 / WebM)*</label>
+                    <input type="file" id="video-file-input" accept="video/*" 
+                        class="w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-red-600 file:text-white hover:file:bg-red-700 bg-[#121212] rounded-lg p-2 border border-[#383838]">
+                </div>
+
+                <div class="text-center text-xs text-gray-400">— या सीधा वीडियो लिंक (URL) डालें —</div>
+
+                <div>
+                    <input type="url" id="video-url-input" placeholder="https://example.com/video.mp4" 
+                        class="w-full bg-[#121212] border border-[#383838] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">वीडियो का शीर्षक (Title)*</label>
+                    <input type="text" id="video-title-input" required placeholder="अपने वीडियो का आकर्षक शीर्षक लिखें" 
+                        class="w-full bg-[#121212] border border-[#383838] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">चैनल का नाम</label>
+                        <input type="text" id="channel-name-input" value="मेरा चैनल (My Channel)" 
+                            class="w-full bg-[#121212] border border-[#383838] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">कैटेगरी (Category)</label>
+                        <select id="video-category-input" class="w-full bg-[#121212] border border-[#383838] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                            <option value="Tech">टेक्नोलॉजी (Tech)</option>
+                            <option value="Gaming">गेमिंग (Gaming)</option>
+                            <option value="Music">संगीत (Music)</option>
+                            <option value="Vlogs">व्लॉग्स (Vlogs)</option>
+                            <option value="Education">शिक्षा (Education)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">थंबनेल इमेज URL (वैकल्पिक)</label>
+                    <input type="url" id="thumbnail-url-input" placeholder="https://images.unsplash.com/..." 
+                        class="w-full bg-[#121212] border border-[#383838] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">विवरण (Description)</label>
+                    <textarea id="video-desc-input" rows="2" placeholder="अपने वीडियो के बारे में बताएं..." 
+                        class="w-full bg-[#121212] border border-[#383838] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeUploadModal()" class="px-4 py-2 rounded-full text-sm font-medium hover:bg-[#383838]">रद्द करें</button>
+                    <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-black font-semibold px-6 py-2 rounded-full text-sm transition">पब्लिश करें</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Sample Videos Database
+        let videos = [
+            {
+                id: 1,
+                title: "Big Buck Bunny - Full 4K Animated Short Film",
+                channel: "Blender Studio",
+                avatarColor: "bg-orange-600",
+                views: "4.8M views",
+                time: "1 year ago",
+                duration: "09:56",
+                category: "Tech",
+                thumbnail: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&q=80",
+                videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+                likes: 145000,
+                liked: false,
+                subscribed: false,
+                subsCount: "2.4M subscribers",
+                isUserUploaded: false,
+                desc: "Blender Foundation द्वारा निर्मित एक शानदार ओपन-सोर्स एनिमेटेड फिल्म।",
+                comments: [
+                    { user: "राहुल शर्मा", text: "क्या शानदार एनिमेशन है! बचपन की याद आ गई।" },
+                    { user: "TechGuru", text: "4K क्वालिटी कमाल की लग रही है।" }
+                ]
+            },
+            {
+                id: 2,
+                title: "Extreme Gaming Room Setup Tour 2026 | RGB & 240Hz",
+                channel: "ProGamer India",
+                avatarColor: "bg-purple-600",
+                views: "890K views",
+                time: "3 weeks ago",
+                duration: "14:20",
+                category: "Gaming",
+                thumbnail: "https://images.unsplash.com/photo-1598550476439-6847785fcea6?w=600&q=80",
+                videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+                likes: 52000,
+                liked: false,
+                subscribed: true,
+                subsCount: "950K subscribers",
+                isUserUploaded: false,
+                desc: "मेरे नए गेमिंग रूम का पूरा टूर! स्पेक्स और सभी गैजेट्स की जानकारी नीचे दी गई है।",
+                comments: [
+                    { user: "Aryan Playz", text: "भाई ये सेटअप मेरा ड्रीम है!" }
+                ]
+            },
+            {
+                id: 3,
+                title: "Lofi Hip Hop Beats - पढ़ाई और कोडिंग के लिए रिलैक्सिंग संगीत",
+                channel: "Chill Vibes Music",
+                avatarColor: "bg-emerald-600",
+                views: "2.1M views",
+                time: "5 months ago",
+                duration: "45:10",
+                category: "Music",
+                thumbnail: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80",
+                videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+                likes: 88000,
+                liked: false,
+                subscribed: false,
+                subsCount: "1.8M subscribers",
+                isUserUploaded: false,
+                desc: "फोकस बढ़ाने और तनाव कम करने के लिए बेहतरीन लो-फाई बीट्स।",
+                comments: []
+            },
+            {
+                id: 4,
+                title: "BMW M4 Competition Review - सड़क पर रफ़्तार का बादशाह!",
+                channel: "AutoWorld Hindi",
+                avatarColor: "bg-red-600",
+                views: "640K views",
+                time: "4 days ago",
+                duration: "18:05",
+                category: "Vlogs",
+                thumbnail: "https://images.unsplash.com/photo-1617531653332-bd46c24f2068?w=600&q=80",
+                videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+                likes: 41200,
+                liked: false,
+                subscribed: false,
+                subsCount: "720K subscribers",
+                isUserUploaded: false,
+                desc: "नई BMW M4 Competition का एग्जॉस्ट साउंड और टॉप स्पीड टेस्ट।",
+                comments: [
+                    { user: "Vikram Singh", text: "जेट ब्लैक कलर में ये कार किसी बीस्ट से कम नहीं लगती!" }
+                ]
+            }
+        ];
+
+        let currentVideo = null;
+        let watchHistory = [];
+
+        // Initialize Grid
+        function renderVideos(videoList, title = "") {
+            const grid = document.getElementById('video-grid');
+            const sectionTitle = document.getElementById('section-title');
+            
+            if (title) {
+                sectionTitle.textContent = title;
+                sectionTitle.classList.remove('hidden');
+            } else {
+                sectionTitle.classList.add('hidden');
+            }
+
+            grid.innerHTML = '';
+
+            if (videoList.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400">कोई वीडियो नहीं मिला। नया वीडियो अपलोड करें!</div>`;
+                return;
+            }
+
+            videoList.forEach(video => {
+                const card = document.createElement('div');
+                card.className = "cursor-pointer group";
+                card.onclick = () => openPlayer(video.id);
+                card.innerHTML = `
+                    <div class="relative aspect-video rounded-xl overflow-hidden bg-[#202020]">
+                        <img src="${video.thumbnail}" alt="${video.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        <span class="absolute bottom-2 right-2 bg-black/80 text-white text-xs font-medium px-1.5 py-0.5 rounded">${video.duration}</span>
+                    </div>
+                    <div class="flex gap-3 mt-3">
+                        <div class="w-9 h-9 rounded-full ${video.avatarColor} flex items-center justify-center font-bold text-sm flex-shrink-0">
+                            ${video.channel.charAt(0).toUpperCase()}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-semibold text-sm text-white line-clamp-2 leading-snug group-hover:text-blue-400 transition">${video.title}</h3>
+                            <p class="text-xs text-gray-400 mt-1 hover:text-white">${video.channel}</p>
+                            <p class="text-xs text-gray-400">${video.views} • ${video.time}</p>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Open Video Player
+        function openPlayer(id) {
+            currentVideo = videos.find(v => v.id === id);
+            if (!currentVideo) return;
+
+            if (!watchHistory.includes(currentVideo.id)) {
+                watchHistory.unshift(currentVideo.id);
+            }
+
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('player-view').classList.remove('hidden');
+
+            const player = document.getElementById('main-video-player');
+            player.src = currentVideo.videoUrl;
+            player.play();
+
+            document.getElementById('player-title').textContent = currentVideo.title;
+            document.getElementById('player-channel').textContent = currentVideo.channel;
+            document.getElementById('player-avatar').textContent = currentVideo.channel.charAt(0).toUpperCase();
+            document.getElementById('player-avatar').className = `w-10 h-10 rounded-full ${currentVideo.avatarColor} flex items-center justify-center font-bold text-lg`;
+            document.getElementById('player-subs').textContent = currentVideo.subsCount;
+            document.getElementById('player-stats').textContent = `${currentVideo.views} • ${currentVideo.time}`;
+            document.getElementById('player-desc').textContent = currentVideo.desc;
+            
+            updateLikeUI();
+            updateSubUI();
+            renderComments();
+            renderSuggested();
+        }
+
+        function closePlayer() {
+            const player = document.getElementById('main-video-player');
+            player.pause();
+            player.src = "";
+            document.getElementById('player-view').classList.add('hidden');
+            document.getElementById('home-view').classList.remove('hidden');
+        }
+
+        // Likes & Subscriptions
+        function toggleLike() {
+            if (!currentVideo) return;
+            currentVideo.liked = !currentVideo.liked;
+            currentVideo.likes += currentVideo.liked ? 1 : -1;
+            updateLikeUI();
+        }
+
+        function updateLikeUI() {
+            const btn = document.getElementById('like-btn');
+            btn.innerHTML = currentVideo.liked 
+                ? `<i class="fas fa-thumbs-up text-blue-400"></i> <span>${currentVideo.likes.toLocaleString()}</span>`
+                : `<i class="far fa-thumbs-up"></i> <span>${currentVideo.likes.toLocaleString()}</span>`;
+        }
+
+        function toggleSubscribe() {
+            if (!currentVideo) return;
+            currentVideo.subscribed = !currentVideo.subscribed;
+            updateSubUI();
+        }
+
+        function updateSubUI() {
+            const btn = document.getElementById('subscribe-btn');
+            if (currentVideo.subscribed) {
+                btn.textContent = "सब्सक्राइब्ड (Subscribed)";
+                btn.className = "ml-4 bg-[#272727] text-gray-300 hover:bg-[#3f3f3f] px-4 py-2 rounded-full text-sm font-semibold transition";
+            } else {
+                btn.textContent = "सब्सक्राइब करें";
+                btn.className = "ml-4 bg-white text-black hover:bg-gray-200 px-4 py-2 rounded-full text-sm font-semibold transition";
+            }
+        }
+
+        // Comments
+        function renderComments() {
+            const list = document.getElementById('comments-list');
+            document.getElementById('comment-count').textContent = currentVideo.comments.length;
+            list.innerHTML = '';
+
+            currentVideo.comments.forEach(c => {
+                const div = document.createElement('div');
+                div.className = "flex gap-3";
+                div.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center font-bold text-xs flex-shrink-0">${c.user.charAt(0)}</div>
+                    <div>
+                        <p class="text-xs font-semibold text-gray-300">${c.user} <span class="text-gray-500 font-normal ml-1">अभी</span></p>
+                        <p class="text-sm text-gray-200 mt-0.5">${c.text}</p>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function addComment() {
+            const input = document.getElementById('comment-input');
+            const text = input.value.trim();
+            if (!text || !currentVideo) return;
+
+            currentVideo.comments.unshift({ user: "आप (You)", text });
+            input.value = '';
+            renderComments();
+        }
+
+        // Suggested Videos
+        function renderSuggested() {
+            const container = document.getElementById('suggested-videos');
+            container.innerHTML = '';
+
+            videos.filter(v => v.id !== currentVideo.id).forEach(video => {
+                const item = document.createElement('div');
+                item.className = "flex gap-2.5 cursor-pointer group";
+                item.onclick = () => openPlayer(video.id);
+                item.innerHTML = `
+                    <div class="relative w-40 aspect-video rounded-lg overflow-hidden bg-[#202020] flex-shrink-0">
+                        <img src="${video.thumbnail}" class="w-full h-full object-cover group-hover:scale-105 transition">
+                        <span class="absolute bottom-1 right-1 bg-black/80 text-[10px] px-1 rounded">${video.duration}</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-xs font-semibold line-clamp-2 leading-snug group-hover:text-blue-400">${video.title}</h4>
+                        <p class="text-[11px] text-gray-400 mt-1">${video.channel}</p>
+                        <p class="text-[11px] text-gray-400">${video.views}</p>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // Upload Modal & Logic
+        function openUploadModal() {
+            document.getElementById('upload-modal').classList.remove('hidden');
+        }
+
+        function closeUploadModal() {
+            document.getElementById('upload-modal').classList.add('hidden');
+            document.getElementById('upload-form').reset();
+        }
+
+        function handleVideoUpload(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('video-file-input');
+            const urlInput = document.getElementById('video-url-input').value.trim();
+            const title = document.getElementById('video-title-input').value.trim();
+            const channel = document.getElementById('channel-name-input').value.trim() || "मेरा चैनल";
+            const category = document.getElementById('video-category-input').value;
+            const customThumb = document.getElementById('thumbnail-url-input').value.trim();
+            const desc = document.getElementById('video-desc-input').value.trim() || "यूज़र द्वारा अपलोड किया गया वीडियो।";
+
+            let finalVideoUrl = urlInput;
+            if (fileInput.files && fileInput.files[0]) {
+                finalVideoUrl = URL.createObjectURL(fileInput.files[0]);
+            }
+
+            if (!finalVideoUrl) {
+                alert("कृपया कोई वीडियो फ़ाइल चुनें या वीडियो URL डालें!");
+                return;
+            }
+
+            const newVideo = {
+                id: Date.now(),
+                title: title,
+                channel: channel,
+                avatarColor: "bg-blue-600",
+                views: "1 view",
+                time: "Just now",
+                duration: "NEW",
+                category: category,
+                thumbnail: customThumb || "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=600&q=80",
+                videoUrl: finalVideoUrl,
+                likes: 1,
+                liked: true,
+                subscribed: false,
+                subsCount: "1 subscriber",
+                isUserUploaded: true,
+                desc: desc,
+                comments: []
+            };
+
+            videos.unshift(newVideo);
+            closeUploadModal();
+            resetHome();
+            alert("आपका वीडियो सफलतापूर्वक अपलोड हो गया है!");
+        }
+
+        // Search & Filters
+        function handleSearch() {
+            const q = document.getElementById('search-input').value.toLowerCase().trim();
+            closePlayer();
+            const filtered = videos.filter(v => 
+                v.title.toLowerCase().includes(q) || 
+                v.channel.toLowerCase().includes(q) ||
+                v.category.toLowerCase().includes(q)
+            );
+            renderVideos(filtered, q ? `"${q}" के लिए खोज परिणाम` : "");
+        }
+
+        document.getElementById('search-input').addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') handleSearch();
+        });
+
+        function filterCategory(cat) {
+            closePlayer();
+            if (cat === 'All') {
+                renderVideos(videos);
+            } else {
+                const filtered = videos.filter(v => v.category === cat);
+                renderVideos(filtered, `${cat} वीडियो`);
+            }
+        }
+
+        function filterSidebar(type) {
+            closePlayer();
+            if (type === 'all') renderVideos(videos);
+            else if (type === 'liked') renderVideos(videos.filter(v => v.liked), "पसंद किए गए वीडियो (Liked Videos)");
+            else if (type === 'subscriptions') renderVideos(videos.filter(v => v.subscribed), "सब्सक्रिप्शन (Subscriptions)");
+            else if (type === 'my_videos') renderVideos(videos.filter(v => v.isUserUploaded), "आपके अपलोड किए गए वीडियो");
+            else if (type === 'history') renderVideos(videos.filter(v => watchHistory.includes(v.id)), "देखने का इतिहास (Watch History)");
+            else if (type === 'shorts') renderVideos(videos.slice(0, 2), "शॉर्ट्स (Shorts)");
+        }
+
+        function resetHome() {
+            document.getElementById('search-input').value = '';
+            closePlayer();
+            renderVideos(videos);
+        }
+
+        function shareVideo() {
+            navigator.clipboard?.writeText(window.location.href);
+            alert("वीडियो लिंक कॉपी हो गया है!");
+        }
+
+        // Toggle Sidebar on Mobile
+        document.getElementById('menu-btn').addEventListener('click', () => {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('hidden');
+        });
+
+        // Initial Load
+        renderVideos(videos);
+    </script>
+</body>
+</html>
